@@ -35,7 +35,32 @@ export async function GET(req: NextRequest) {
     .orderBy(desc(orders.createdAt))
     .limit(limit);
 
-  return NextResponse.json({ orders: rows });
+  const orderIds = rows.map(r => r.id);
+  const items: Record<string, { productId: string | null; name: string; category: string; qty: number; unitPrice: number }[]> = {};
+  if (orderIds.length > 0) {
+    const { inArray } = await import('drizzle-orm');
+    const itemRows = await db.select().from(orderItems).where(inArray(orderItems.orderId, orderIds));
+    for (const it of itemRows) {
+      (items[it.orderId] ??= []).push(it);
+    }
+  }
+
+  const result = rows.map(o => ({
+    ...o,
+    orderNumber: `BLM-${o.number}`,
+    createdAt: o.createdAt.toISOString(),
+    dueAt: o.dueAt.toISOString(),
+    paidAt: o.paidAt?.toISOString() ?? null,
+    items: (items[o.id] ?? []).map(it => ({
+      productId: it.productId,
+      name: it.name,
+      category: it.category,
+      qty: it.qty,
+      unitPrice: it.unitPrice,
+    })),
+  }));
+
+  return NextResponse.json({ orders: result });
 }
 
 const CreateOrderSchema = z.object({

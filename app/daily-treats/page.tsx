@@ -3,18 +3,18 @@ import Image from 'next/image';
 import PageHeader from '@/components/PageHeader';
 import { ToastContainer, useToast } from '@/components/Toast';
 import { useCart } from '@/lib/cart';
-import { PRODUCTS } from '@/lib/products';
+import { useProducts } from '@/lib/use-products';
 import { onlineUnitPrice } from '@/lib/pricing';
 import { useSection } from '@/lib/content/store';
 
 export default function DailyTreatsPage() {
-  const treats = PRODUCTS.filter(p => p.category === 'daily-treats');
+  const treats = useProducts('daily-treats');
   const { add } = useCart();
   const { toasts, show } = useToast();
   const head = useSection('dailyTreats', 'header');
 
   function handleAdd(p: typeof treats[0]) {
-    add({ id: p.id, name: p.name, price: p.price, image: p.image, productId: p.id, unitPrice: onlineUnitPrice(p.id) });
+    add({ id: p.id, name: p.name, price: p.priceLabel, image: p.image, productId: p.id, unitPrice: onlineUnitPrice(p.id) });
     show(`${p.name} added to cart`);
   }
 
@@ -41,7 +41,7 @@ export default function DailyTreatsPage() {
               </div>
               <div className="p-3 flex flex-col flex-1 text-center">
                 <p className="text-[0.82rem] font-medium text-[#433075] mb-0.5">{p.name}</p>
-                <p className="text-[0.8rem] font-semibold text-[#5E5A7C] mb-3">{p.price}</p>
+                <p className="text-[0.8rem] font-semibold text-[#5E5A7C] mb-3">{p.priceLabel}</p>
                 <button
                   onClick={() => handleAdd(p)}
                   className="mt-auto w-full bg-[#433075] text-white text-[0.8rem] font-semibold

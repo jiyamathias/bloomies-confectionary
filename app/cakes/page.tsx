@@ -3,7 +3,7 @@ import PageHeader from '@/components/PageHeader';
 import ProductCard from '@/components/ProductCard';
 import { WhatsAppBtn } from '@/components/WhatsAppBtn';
 import { ToastContainer, useToast } from '@/components/Toast';
-import { PRODUCTS } from '@/lib/products';
+import { useProducts } from '@/lib/use-products';
 import SectionHeading from '@/components/SectionHeading';
 import SameDayTag from '@/components/SameDayTag';
 import { useContact, useSection, waLink } from '@/lib/content/store';
@@ -16,8 +16,8 @@ export default function CakesPage() {
   const celebration = useSection('cakes', 'celebration');
   const cta = useSection('cakes', 'cta');
   const contact = useContact();
-  const oneLayer    = PRODUCTS.filter(p => p.category === 'one-layer');
-  const biggerCakes = PRODUCTS.filter(p => p.category === 'bigger-cakes');
+  const oneLayer    = useProducts('one-layer');
+  const biggerCakes = useProducts('bigger-cakes');
 
   return (
     <>

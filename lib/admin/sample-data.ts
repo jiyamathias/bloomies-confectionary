@@ -44,7 +44,7 @@ const PRODUCTS_BY_CAT = (cat: string) => PRODUCTS.filter(p => p.category === cat
 function itemFor(r: () => number, cat: ProductCategory): OrderItem {
   const list = PRODUCTS_BY_CAT(cat);
   const p = list[Math.floor(r() * list.length)];
-  const listed = p.unitPrice ?? p.basePrice ?? numberFrom(p.price);
+  const listed = p.unitPrice ?? p.basePrice ?? numberFrom(p.priceLabel);
   let unitPrice = listed;
   let qty = 1;
   switch (cat) {

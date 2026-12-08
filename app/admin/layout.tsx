@@ -8,7 +8,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   if (dbReady) {
     const session = await getSessionFromCookie();
-    if (!session) redirect('/admin/login');
+    if (!session) redirect('/login');
   }
   // When DATABASE_URL is absent (e.g. preview deploys) we let anyone through
   // but the banner in AdminShell makes the limitation clear.

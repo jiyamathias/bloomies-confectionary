@@ -3,7 +3,7 @@ import PageHeader from '@/components/PageHeader';
 import ProductCard from '@/components/ProductCard';
 import { WhatsAppBtn } from '@/components/WhatsAppBtn';
 import { ToastContainer, useToast } from '@/components/Toast';
-import { PRODUCTS } from '@/lib/products';
+import { useProducts } from '@/lib/use-products';
 import { useContact, useSection, waLink } from '@/lib/content/store';
 
 export default function PastriesPage() {
@@ -11,7 +11,7 @@ export default function PastriesPage() {
   const head = useSection('pastries', 'header');
   const cta = useSection('pastries', 'cta');
   const contact = useContact();
-  const products = PRODUCTS.filter(p => p.category === 'pastries');
+  const products = useProducts('pastries');
 
   return (
     <>

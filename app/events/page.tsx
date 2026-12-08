@@ -1,7 +1,7 @@
 'use client';
 import PageHeader from '@/components/PageHeader';
 import ProductCard from '@/components/ProductCard';
-import { PRODUCTS } from '@/lib/products';
+import { useProducts } from '@/lib/use-products';
 import { Gift, Coffee, UtensilsCrossed, Package } from 'lucide-react';
 import { useContact, useSection, waLink } from '@/lib/content/store';
 
@@ -9,7 +9,7 @@ import { useContact, useSection, waLink } from '@/lib/content/store';
 const OPTION_ICONS = [Gift, Coffee, UtensilsCrossed, Package];
 
 export default function EventsPage() {
-  const products = PRODUCTS.filter(p => p.category === 'events');
+  const products = useProducts('events');
   const head = useSection('events', 'header');
   const panel = useSection('events', 'panel');
   const contact = useContact();

@@ -38,7 +38,7 @@ export default function AdminShell({ children, hasDb }: { children: React.ReactN
 
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/admin/login');
+    router.push('/login');
     router.refresh();
   }
 
@@ -78,7 +78,7 @@ export default function AdminShell({ children, hasDb }: { children: React.ReactN
   );
 
   return (
-    <AdminDataProvider>
+    <AdminDataProvider hasDb={hasDb}>
       <div className="min-h-screen bg-[#F6F4FB] flex">
         {/* Desktop sidebar */}
         <aside className="hidden lg:flex flex-col w-60 bg-[#433075] shrink-0 fixed left-0 top-0 bottom-0">

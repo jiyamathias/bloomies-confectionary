@@ -2,16 +2,15 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Pencil, Save, X, GripVertical, Plus, Trash2, CheckCircle } from 'lucide-react';
-import {
-  PRODUCTS,
-  DEFAULT_BEST_SELLERS,
-} from '@/lib/products';
+import { DEFAULT_BEST_SELLERS } from '@/lib/products';
 import type { BestSellersConfig } from '@/lib/products';
+import { useProducts } from '@/lib/use-products';
 import type { Product } from '@/types';
 
 const MAX_PRODUCTS = 6;
 
 export default function AdminBestSellersPage() {
+  const PRODUCTS = useProducts();
   const [config,      setConfig]      = useState<BestSellersConfig>(DEFAULT_BEST_SELLERS);
   const [title,       setTitle]       = useState(DEFAULT_BEST_SELLERS.title);
   const [editingTitle,setEditingTitle]= useState(false);
@@ -99,7 +98,7 @@ export default function AdminBestSellersPage() {
 
   // Products available to add (not already in section)
   const available = PRODUCTS.filter(p =>
-    p.in_stock && !config.productIds.includes(p.id)
+    p.inStock && !config.productIds.includes(p.id)
   );
 
   const INPUT = `px-4 py-2.5 rounded-xl border border-[rgba(165,140,244,0.25)]
@@ -246,11 +245,11 @@ export default function AdminBestSellersPage() {
                   <div className="flex-1 min-w-0">
                     <p className="text-[0.85rem] font-medium text-[#433075] truncate">{product.name}</p>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-[0.72rem] text-[#A58CF4] font-medium">{product.price}</span>
+                      <span className="text-[0.72rem] text-[#A58CF4] font-medium">{product.priceLabel}</span>
                       <span className="text-[0.68rem] text-[#6E6A8C] bg-[#F3F0FA] px-2 py-0.5 rounded-full capitalize">
                         {product.category.replace('-', ' ')}
                       </span>
-                      {!product.in_stock && (
+                      {!product.inStock && (
                         <span className="text-[0.68rem] text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
                           Out of stock
                         </span>
@@ -331,7 +330,7 @@ export default function AdminBestSellersPage() {
                     <div className="flex-1 min-w-0">
                       <p className="text-[0.88rem] font-medium text-[#433075] truncate">{product.name}</p>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[0.75rem] text-[#A58CF4]">{product.price}</span>
+                        <span className="text-[0.75rem] text-[#A58CF4]">{product.priceLabel}</span>
                         <span className="text-[0.7rem] text-[#6E6A8C] bg-[#F3F0FA] px-2 py-0.5 rounded-full capitalize">
                           {product.category.replace('-', ' ')}
                         </span>

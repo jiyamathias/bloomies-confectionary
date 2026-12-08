@@ -40,26 +40,26 @@ export default function ProductCard({ product, onToast }: {
   }, [modalOpen, galleryOpen]);
 
   function handleClick() {
-    if (!product.in_stock) return;
+    if (!product.inStock) return;
     if (isCake(product.category)) {
       setModalOpen(true);
     } else {
-      add({ id: product.id, name: product.name, price: product.price, image: product.image,
+      add({ id: product.id, name: product.name, price: product.priceLabel, image: product.image,
         productId: product.id, unitPrice: onlineUnitPrice(product.id) });
       onToast?.(`${product.name} added to cart`);
     }
   }
 
-  const isWA = product.price === 'Via WhatsApp' || product.price === 'Custom Pricing';
+  const isWA = product.priceLabel === 'Via WhatsApp' || product.priceLabel === 'Custom Pricing';
 
   return (
     <>
       <div
-        onClick={product.in_stock ? handleClick : undefined}
+        onClick={product.inStock ? handleClick : undefined}
         className={`group relative bg-white rounded-2xl overflow-hidden flex flex-col
           border border-[rgba(165,140,244,0.18)]
           transition-shadow duration-200
-          ${product.in_stock
+          ${product.inStock
             ? 'cursor-pointer hover:shadow-[0_14px_34px_rgba(67,48,117,0.13)]'
             : 'opacity-65 select-none'}`}>
 
@@ -70,7 +70,7 @@ export default function ProductCard({ product, onToast }: {
             className="object-cover transition-transform duration-500 group-hover:scale-[1.06]"/>
 
           {/* Hover shimmer overlay on cakes */}
-          {isCake(product.category) && product.in_stock && (
+          {isCake(product.category) && product.inStock && (
             <div className="absolute inset-0 bg-[#433075]/0 group-hover:bg-[#433075]/40
               transition-all duration-350 flex items-center justify-center">
               <div className="opacity-0 group-hover:opacity-100 transition-all duration-300
@@ -83,7 +83,7 @@ export default function ProductCard({ product, onToast }: {
           )}
 
           {/* Non-cake add hint */}
-          {!isCake(product.category) && product.in_stock && !isWA && (
+          {!isCake(product.category) && product.inStock && !isWA && (
             <div className="absolute inset-0 bg-[#433075]/0 group-hover:bg-[#433075]/35
               transition-all duration-350 flex items-center justify-center">
               <div className="opacity-0 group-hover:opacity-100 transition-all duration-300
@@ -99,7 +99,7 @@ export default function ProductCard({ product, onToast }: {
           {product.badge && (
             <span className={`absolute top-3 left-3 text-[0.68rem] tracking-[0.08em]
               font-bold px-2.5 py-1 rounded-full uppercase shadow-sm
-              ${BADGE_STYLES[product.badge_color || 'rose']}`}>
+              ${BADGE_STYLES[product.badgeColor || 'rose']}`}>
               {product.badge}
             </span>
           )}
@@ -117,7 +117,7 @@ export default function ProductCard({ product, onToast }: {
           )}
 
           {/* Out of stock */}
-          {!product.in_stock && (
+          {!product.inStock && (
             <div className="absolute inset-0 bg-white/60 flex items-center justify-center">
               <span className="bg-black/70 text-white text-[0.72rem] font-semibold
                 px-4 py-2 rounded-full tracking-[0.06em]">
@@ -143,16 +143,16 @@ export default function ProductCard({ product, onToast }: {
           <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center sm:justify-between mt-auto pt-3
             border-t border-[rgba(165,140,244,0.12)]">
             <span className="text-[0.92rem] font-semibold text-[#433075] leading-tight">
-              {product.price}
+              {product.priceLabel}
             </span>
 
-            {isCake(product.category) && product.in_stock && (
+            {isCake(product.category) && product.inStock && (
               <span className="text-center text-[0.8rem] text-[#433075] bg-[#F3F0FA]
                 px-4 py-2.5 rounded-full font-semibold border border-[rgba(165,140,244,0.3)] whitespace-nowrap">
                 Customise
               </span>
             )}
-            {!isCake(product.category) && !isWA && product.in_stock && (
+            {!isCake(product.category) && !isWA && product.inStock && (
               <button
                 onClick={e => { e.stopPropagation(); handleClick(); }}
                 className="text-[0.8rem] bg-[#433075] text-white px-5 py-2.5 rounded-full
@@ -198,7 +198,7 @@ export default function ProductCard({ product, onToast }: {
                   <h2 className="font-luckiest tracking-[0.02em] text-[1.35rem] text-[#433075] leading-tight">
                     {product.name}
                   </h2>
-                  <p className="text-[0.78rem] text-[#A58CF4] font-medium">{product.price}</p>
+                  <p className="text-[0.78rem] text-[#A58CF4] font-medium">{product.priceLabel}</p>
                 </div>
                 <button onClick={() => setModalOpen(false)}
                   aria-label="Close" className="w-10 h-10 rounded-full bg-white border border-[rgba(165,140,244,0.25)]

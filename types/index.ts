@@ -40,29 +40,21 @@ export interface Product {
   id: string;
   name: string;
   description: string;
-  /** Price label shown to customers, e.g. "From ₦8,500" or "₦5,000 (10pcs)" */
-  price: string;
+  priceLabel: string;
   basePrice?: number;
-  /** Exact price in naira for non-cake items. Set this to allow online payment; leave it out for "From…" or custom-priced items. */
   unitPrice?: number;
   image: string;
-  // Optional additional photos for the multi-image gallery view (main + toggle).
-  // `image` above always acts as the cover/fallback when this is empty.
   images?: string[];
   category: ProductCategory;
   badge?: string;
-  badge_color?: 'rose' | 'green' | 'mauve';
-  in_stock: boolean;
+  badgeColor?: string;
+  inStock: boolean;
   moq?: string;
   featured: boolean;
-  sort_order: number;
-  // Which customization fields are enabled for this cake (undefined = all enabled for backward compat)
+  sortOrder: number;
   customizationOptions?: CakeCustomField[];
-  // Design style set by admin at creation time (bigger cakes only) — shown to customer as info
   designStyle?: string;
-  // Admin-defined colour options the customer can pick from
   cakeColors?: string[];
-  // Admin-defined size options with per-size pricing
   cakeSizes?: { label: string; price: number }[];
 }
 

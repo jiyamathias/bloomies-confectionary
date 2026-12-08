@@ -47,7 +47,7 @@ export function cakePrice(product: Product, o: CakeOptions): CakePriceBreakdown 
 /** Why an item can't be paid for online, or null if it can. */
 export function quoteReason(product: Product | undefined, o: CakeOptions = {}): string | null {
   if (!product) return 'This item needs a quote.';
-  if (!product.in_stock) return `${product.name} is out of stock.`;
+  if (!product.inStock) return `${product.name} is out of stock.`;
   if (isCake(product)) {
     if (product.cakeSizes?.length && !product.cakeSizes.some(s => s.label === o.size)) return 'Please choose a cake size.';
     if (o.flavours?.some(f => DELUXE_FLAVOURS.includes(f))) return 'Deluxe flavours are priced on WhatsApp.';
@@ -57,8 +57,9 @@ export function quoteReason(product: Product | undefined, o: CakeOptions = {}): 
 }
 
 /** Price for one unit in naira, or null if it has to be quoted on WhatsApp. */
-export function onlineUnitPrice(productId: string | undefined, o: CakeOptions = {}): number | null {
-  const product = PRODUCTS.find(p => p.id === productId);
+export function onlineUnitPrice(productId: string | undefined, o: CakeOptions = {}, catalogue?: Product[]): number | null {
+  const list = catalogue ?? PRODUCTS;
+  const product = list.find(p => p.id === productId);
   if (!product || quoteReason(product, o)) return null;
   return isCake(product) ? cakePrice(product, o).total : product.unitPrice!;
 }

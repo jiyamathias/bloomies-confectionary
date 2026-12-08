@@ -3,8 +3,9 @@ import { PRODUCTS } from '@/lib/products';
 import { onlineUnitPrice, quoteReason, formatNaira, MAX_CANDLES } from '@/lib/pricing';
 import { createPaymentLink, createTxRef, paymentsEnabled } from '@/lib/flutterwave';
 import { getDb, hasDatabase } from '@/lib/db';
-import { orders, orderItems } from '@/lib/db/schema';
-import type { CakeOptions } from '@/types';
+import { orders, orderItems, products as productsTable } from '@/lib/db/schema';
+import { asc } from 'drizzle-orm';
+import type { Product, CakeOptions } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,6 +52,15 @@ export async function POST(req: Request) {
   if (phone.replace(/\D/g, '').length < 10) return bad('Please enter a valid phone number.');
   if (method === 'delivery' && !address) return bad('Please enter a delivery address.');
 
+  // Load products from DB when available, otherwise use static catalogue
+  let catalogue: Product[] = PRODUCTS;
+  if (hasDatabase()) {
+    try {
+      const dbProducts = await getDb().select().from(productsTable).orderBy(asc(productsTable.sortOrder));
+      if (dbProducts.length > 0) catalogue = dbProducts as unknown as Product[];
+    } catch {}
+  }
+
   // Items: the price always comes from our catalogue, never from the browser.
   const rawItems = Array.isArray(body.items) ? body.items.slice(0, MAX_ITEMS + 1) : [];
   if (!rawItems.length) return bad('Your cart is empty.');
@@ -63,8 +73,8 @@ export async function POST(req: Request) {
     const qty = Number.isInteger(raw?.qty) ? (raw.qty as number) : 0;
     if (qty < 1 || qty > MAX_QTY) return bad('Please check the quantities in your cart.');
     const options = parseOptions(raw?.options);
-    const product = PRODUCTS.find(p => p.id === productId);
-    const unit = onlineUnitPrice(productId, options);
+    const product = catalogue.find(p => p.id === productId);
+    const unit = onlineUnitPrice(productId, options, catalogue);
     if (unit === null) return bad(quoteReason(product, options) ?? 'An item in your cart needs a quote. Please order on WhatsApp.');
     total += unit * qty;
     const details = str(raw?.details, 600).replace(/\s*\n\s*/g, '; ');
@@ -85,8 +95,8 @@ export async function POST(req: Request) {
         const productId = str(raw?.productId, 60);
         const qty = raw.qty as number;
         const options = parseOptions(raw?.options);
-        const unit = onlineUnitPrice(productId, options)!;
-        const product = PRODUCTS.find(p => p.id === productId)!;
+        const unit = onlineUnitPrice(productId, options, catalogue)!;
+        const product = catalogue.find(p => p.id === productId)!;
         return {
           productId,
           name: product.name,
