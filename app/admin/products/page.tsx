@@ -7,6 +7,7 @@ import {
   X, Save, Search, ChevronDown, Package, Cake, Palette, Ruler,
 } from 'lucide-react';
 import { PRODUCTS } from '@/lib/products';
+import { invalidateProducts } from '@/lib/use-products';
 import type { Product, ProductCategory, CakeCustomField, OneLayerCustomField, BiggerCakeCustomField } from '@/types';
 
 /* ─── Constants ────────────────────────────────────────────────── */
@@ -68,10 +69,10 @@ const DEFAULT_BIGGER:    BiggerCakeCustomField[]  = BIGGER_CAKE_FIELDS.map(f => 
 const DEFAULT_COLORS = ['White','Blush Pink','Lilac / Purple','Gold & White','Chocolate Brown','Sky Blue','Black & Gold','Ivory','Sage Green'];
 
 const EMPTY: Omit<Product, 'id'> = {
-  name: '', description: '', price: '', image: '/images/cake-vanilla.jpg',
+  name: '', description: '', priceLabel: '', image: '/images/cake-vanilla.jpg',
   images: ['/images/cake-vanilla.jpg'],
-  category: 'one-layer', badge: '', badge_color: 'rose',
-  in_stock: true, featured: false, sort_order: 99, moq: '',
+  category: 'one-layer', badge: '', badgeColor: 'rose',
+  inStock: true, featured: false, sortOrder: 99, moq: '',
   customizationOptions: [...DEFAULT_ONE_LAYER],
   designStyle: '',
   cakeColors: [...DEFAULT_COLORS],
@@ -87,6 +88,7 @@ const isCake = (cat: string) => cat === 'one-layer' || cat === 'bigger-cakes';
 function ProductsContent() {
   const params = useSearchParams();
   const [list,     setList]     = useState<Product[]>([...PRODUCTS]);
+  const [loaded,   setLoaded]   = useState(false);
   const [search,   setSearch]   = useState('');
   const [catFilter,setCatFilter]= useState(params.get('category') || 'all');
   const [modal,    setModal]    = useState<'new'|'edit'|null>(null);
@@ -95,6 +97,15 @@ function ProductsContent() {
   const [deleteId, setDeleteId] = useState<string|null>(null);
   const [saving,   setSaving]   = useState(false);
   const [toast,    setToast]    = useState('');
+
+  useEffect(() => {
+    if (loaded) return;
+    fetch('/api/products')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (data?.products) setList(data.products); })
+      .catch(() => {})
+      .finally(() => setLoaded(true));
+  }, [loaded]);
 
   // For adding new colour / size rows
   const [newColor, setNewColor] = useState('');
@@ -155,15 +166,39 @@ function ProductsContent() {
     setEditing(prev => ({ ...prev, [key]: val }));
   }
 
-  // ── Product photo management (multiple images, first = cover) ──
-  function addImages(files: FileList | null) {
+  async function addImages(files: FileList | null) {
     if (!files || !files.length) return;
-    const urls = Array.from(files).map(f => URL.createObjectURL(f));
-    setEditing(prev => {
-      const existing = prev.images?.length ? prev.images : (prev.image ? [prev.image] : []);
-      const imgs = [...existing, ...urls];
-      return { ...prev, images: imgs, image: imgs[0] };
-    });
+    for (const file of Array.from(files)) {
+      try {
+        const res = await fetch('/api/upload', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filename: file.name, contentType: file.type }),
+        });
+        if (res.ok) {
+          const { uploadUrl, publicUrl } = await res.json();
+          await fetch(uploadUrl, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } });
+          setEditing(prev => {
+            const existing = prev.images?.length ? prev.images : (prev.image ? [prev.image] : []);
+            const imgs = [...existing, publicUrl];
+            return { ...prev, images: imgs, image: imgs[0] };
+          });
+        } else {
+          const url = URL.createObjectURL(file);
+          setEditing(prev => {
+            const existing = prev.images?.length ? prev.images : (prev.image ? [prev.image] : []);
+            const imgs = [...existing, url];
+            return { ...prev, images: imgs, image: imgs[0] };
+          });
+        }
+      } catch {
+        const url = URL.createObjectURL(file);
+        setEditing(prev => {
+          const existing = prev.images?.length ? prev.images : (prev.image ? [prev.image] : []);
+          const imgs = [...existing, url];
+          return { ...prev, images: imgs, image: imgs[0] };
+        });
+      }
+    }
   }
   function removeImage(i: number) {
     setEditing(prev => {
@@ -235,28 +270,62 @@ function ProductsContent() {
     });
   }
 
-  function toggleStock(id: string) {
-    setList(prev => prev.map(p => p.id === id ? { ...p, in_stock: !p.in_stock } : p));
-    flash('Stock status updated');
+  async function toggleStock(id: string) {
+    const p = list.find(x => x.id === id);
+    if (!p) return;
+    const next = !p.inStock;
+    setList(prev => prev.map(x => x.id === id ? { ...x, inStock: next } : x));
+    try {
+      await fetch(`/api/products/${id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inStock: next }),
+      });
+      invalidateProducts();
+      flash(next ? 'Marked in stock' : 'Marked out of stock');
+    } catch { flash('Failed to update stock'); }
   }
-  function doDelete() {
+  async function doDelete() {
     if (!deleteId) return;
     setList(prev => prev.filter(p => p.id !== deleteId));
+    try {
+      await fetch(`/api/products/${deleteId}`, { method: 'DELETE' });
+      invalidateProducts();
+    } catch {}
     setDeleteId(null); flash('Product deleted');
   }
-  function save() {
+  async function save() {
     if (!editing.name?.trim()) { flash('Please enter a product name'); return; }
     setSaving(true);
-    setTimeout(() => {
+    try {
       if (modal === 'new') {
-        setList(prev => [{ ...(editing as Omit<Product,'id'>), id: `new-${Date.now()}` }, ...prev]);
-        flash('Product added ✓');
+        const id = editing.category?.startsWith('one') ? `ol-${Date.now()}` :
+                   editing.category?.startsWith('bigger') ? `bc-${Date.now()}` :
+                   `p-${Date.now()}`;
+        const payload = { ...editing, id };
+        const res = await fetch('/api/products', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          const { product } = await res.json();
+          setList(prev => [product, ...prev]);
+          flash('Product added ✓');
+        } else { flash('Failed to create product'); }
       } else {
-        setList(prev => prev.map(p => p.id === editing.id ? { ...p, ...editing } as Product : p));
-        flash('Product updated ✓');
+        const res = await fetch(`/api/products/${editing.id}`, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(editing),
+        });
+        if (res.ok) {
+          const { product } = await res.json();
+          setList(prev => prev.map(p => p.id === product.id ? product : p));
+          flash('Product updated ✓');
+        } else { flash('Failed to update product'); }
       }
-      setSaving(false); closeModal();
-    }, 500);
+      invalidateProducts();
+      closeModal();
+    } catch { flash('Something went wrong'); }
+    setSaving(false);
   }
 
   const catName = (id: string) => ALL_CATS.find(c => c.id === id)?.label || id;
@@ -330,7 +399,7 @@ function ProductsContent() {
                       {catName(p.category)}
                     </span>
                   </td>
-                  <td className="px-4 py-4 text-[0.85rem] text-[#433075]">{p.price}</td>
+                  <td className="px-4 py-4 text-[0.85rem] text-[#433075]">{p.priceLabel}</td>
                   <td className="px-4 py-4">
                     {isCake(p.category) && p.cakeSizes?.length ? (
                       <span className="text-[0.75rem] text-[#6E6A8C]">{p.cakeSizes.length} sizes</span>
@@ -350,9 +419,9 @@ function ProductsContent() {
                     <button onClick={() => toggleStock(p.id)}
                       className={`flex items-center gap-1.5 text-[0.75rem] font-medium
                         px-3 py-1.5 rounded-full transition-all duration-200
-                        ${p.in_stock ? 'bg-[#EBF7EB] text-[#3A7A3A] hover:bg-[#D6F0D6]' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'}`}>
-                      {p.in_stock ? <ToggleRight size={14}/> : <ToggleLeft size={14}/>}
-                      {p.in_stock ? 'In Stock' : 'Out of Stock'}
+                        ${p.inStock ? 'bg-[#EBF7EB] text-[#3A7A3A] hover:bg-[#D6F0D6]' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'}`}>
+                      {p.inStock ? <ToggleRight size={14}/> : <ToggleLeft size={14}/>}
+                      {p.inStock ? 'In Stock' : 'Out of Stock'}
                     </button>
                   </td>
                   <td className="px-4 py-4">
@@ -391,7 +460,7 @@ function ProductsContent() {
                   <div>
                     <p className="text-[0.88rem] font-medium text-[#433075] leading-tight">{p.name}</p>
                     <p className="text-[0.72rem] text-[#6E6A8C] mt-0.5">{catName(p.category)}</p>
-                    <p className="text-[0.78rem] text-[#A58CF4] mt-1 font-medium">{p.price}</p>
+                    <p className="text-[0.78rem] text-[#A58CF4] mt-1 font-medium">{p.priceLabel}</p>
                   </div>
                   <div className="flex gap-1 shrink-0">
                     <button onClick={() => openEdit(p)} className="p-1.5 text-[#6E6A8C] hover:text-[#433075]"><Pencil size={14}/></button>
@@ -400,8 +469,8 @@ function ProductsContent() {
                 </div>
                 <button onClick={() => toggleStock(p.id)}
                   className={`mt-2 text-[0.7rem] font-medium px-3 py-1 rounded-full
-                    ${p.in_stock ? 'bg-[#EBF7EB] text-[#3A7A3A]' : 'bg-amber-50 text-amber-700'}`}>
-                  {p.in_stock ? '✓ In Stock' : '✗ Out of Stock'}
+                    ${p.inStock ? 'bg-[#EBF7EB] text-[#3A7A3A]' : 'bg-amber-50 text-amber-700'}`}>
+                  {p.inStock ? '✓ In Stock' : '✗ Out of Stock'}
                 </button>
               </div>
             </div>
@@ -523,7 +592,7 @@ function ProductsContent() {
                 {/* Name / Price / Badge / MOQ */}
                 {([
                   { label:'Product Name *', key:'name',  ph:'e.g. Vanilla Bloom'  },
-                  { label:'Price *',        key:'price', ph:'e.g. From ₦8,500'    },
+                  { label:'Price *',        key:'priceLabel', ph:'e.g. From ₦8,500'    },
                   { label:'Badge text',     key:'badge', ph:'e.g. Popular'         },
                   { label:'MOQ note',       key:'moq',   ph:'e.g. MOQ: 10 pieces' },
                 ] as {label:string;key:string;ph:string}[]).map(f => (
@@ -556,7 +625,7 @@ function ProductsContent() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[0.7rem] tracking-[0.1em] uppercase text-[#6E6A8C] mb-1.5">Badge Colour</label>
-                    <select value={editing.badge_color||'rose'} onChange={e => set('badge_color', e.target.value)} className={INPUT}>
+                    <select value={editing.badgeColor||'rose'} onChange={e => set('badgeColor', e.target.value)} className={INPUT}>
                       <option value="rose">Rose / Pink</option>
                       <option value="green">Green</option>
                       <option value="mauve">Mauve / Purple</option>
@@ -564,7 +633,7 @@ function ProductsContent() {
                   </div>
                   <div className="flex flex-col justify-end gap-3 pb-0.5">
                     <label className="flex items-center gap-2.5 cursor-pointer">
-                      <input type="checkbox" checked={editing.in_stock??true} onChange={e => set('in_stock', e.target.checked)} className="w-4 h-4 accent-[#A58CF4]"/>
+                      <input type="checkbox" checked={editing.inStock??true} onChange={e => set('inStock', e.target.checked)} className="w-4 h-4 accent-[#A58CF4]"/>
                       <span className="text-[0.85rem] text-[#433075]">In Stock</span>
                     </label>
                     <label className="flex items-center gap-2.5 cursor-pointer">

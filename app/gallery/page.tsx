@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import PageHeader from '@/components/PageHeader';
-import { GALLERY } from '@/lib/products';
+import { useGallery } from '@/lib/use-products';
 import { useContact, useSection, waLink } from '@/lib/content/store';
 
 const FILTERS = ['All', 'One Layer', 'Bigger Cake', 'Custom Cake'];
@@ -12,8 +12,9 @@ export default function GalleryPage() {
   const cards = useSection('gallery', 'cards');
   const merch = useSection('gallery', 'merch');
   const contact = useContact();
+  const gallery = useGallery();
   const [active, setActive] = useState('All');
-  const filtered = active === 'All' ? GALLERY : GALLERY.filter(g => g.category === active);
+  const filtered = active === 'All' ? gallery : gallery.filter(g => g.category === active);
 
   return (
     <>

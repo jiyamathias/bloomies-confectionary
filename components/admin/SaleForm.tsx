@@ -17,7 +17,7 @@ const toLocalInput = (d: Date) => {
 const priceOf = (id: string) => {
   const p = PRODUCTS.find(x => x.id === id);
   if (!p) return 0;
-  return p.unitPrice ?? p.basePrice ?? (Number(p.price.replace(/,/g, '').match(/\d+/)?.[0]) || 0);
+  return p.unitPrice ?? p.basePrice ?? (Number(p.priceLabel.replace(/,/g, '').match(/\d+/)?.[0]) || 0);
 };
 
 type Line = { productId: string; name: string; category: ProductCategory; qty: number; unitPrice: number };

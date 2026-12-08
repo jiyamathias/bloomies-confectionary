@@ -5,11 +5,11 @@ import SectionHeading from '@/components/SectionHeading';
 import CmsImage from '@/components/CmsImage';
 import { ToastContainer, useToast } from '@/components/Toast';
 import { useCart } from '@/lib/cart';
-import { PRODUCTS } from '@/lib/products';
+import { useProducts } from '@/lib/use-products';
 import { useContact, useSection, waLink } from '@/lib/content/store';
 
 export default function SmallChopsPage() {
-  const packages = PRODUCTS.filter(p => p.category === 'small-chops');
+  const packages = useProducts('small-chops');
   const { add } = useCart();
   const { toasts, show } = useToast();
   const head = useSection('smallChops', 'header');
